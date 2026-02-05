@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Anjani ❤️</title>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <style>
+        :root { --primary: #ff4d6d; --soft: #fff0f3; --dark: #c9184a; }
+        body { margin: 0; background: white; font-family: 'Poppins', sans-serif; overflow-x: hidden; text-align: center; color: #333; }
+        
+        .heart { position: fixed; color: var(--primary); animation: float 6s infinite linear; z-index: -1; pointer-events: none; }
+        @keyframes float { 0% { transform: translateY(110vh) scale(0.5); opacity: 1; } 100% { transform: translateY(-10vh) scale(1.5); opacity: 0; } }
+
+        .slide { min-height: 100vh; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+        .slide.active { display: flex; animation: fadeIn 0.8s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        button { padding: 15px 30px; font-size: 18px; border-radius: 50px; border: none; cursor: pointer; transition: 0.3s; background: var(--primary); color: white; margin: 10px; box-shadow: 0 4px 15px rgba(255,77,109,0.3); font-weight: 600; }
+        #noBtn { position: absolute; background: #666; transition: 0.2s; }
+
+        /* Bada Shayari Box for Full View */
+        .letter { background: var(--soft); border: 3px solid var(--primary); padding: 40px 25px; border-radius: 30px; max-width: 650px; width: 92%; box-shadow: 0 10px 30px rgba(255,77,109,0.2); margin: 20px auto; overflow-y: auto; max-height: 80vh; }
+        #shayariText { font-size: 1.4rem; line-height: 1.6; color: #333; font-weight: 600; white-space: pre-line; font-family: 'Dancing Script', cursive; text-align: center; }
+
+        /* Q&A Font Size Increase */
+        #inputQ { font-size: 2rem; color: var(--primary); font-weight: bold; margin-bottom: 20px; padding: 0 15px; }
+        #ansInput { padding: 15px; border: 2px solid var(--primary); border-radius: 15px; width: 85%; max-width: 400px; font-size: 1.2rem; outline: none; }
+
+        /* Game Elements */
+        .game-grid { display: grid; grid-template-columns: repeat(4, 70px); gap: 10px; }
+        .card { width: 70px; height: 70px; background: var(--primary); border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 30px; color: transparent; }
+        .card.flipped { color: white; background: #ff85a1; }
+        #gameCanvas { border: 2px solid var(--primary); border-radius: 15px; background: #fff0f3; max-width: 100%; }
+        #kissTarget { font-size: 50px; position: absolute; cursor: pointer; transition: 0.1s; user-select: none; z-index: 50; }
+        .gif-img { width: 220px; border-radius: 15px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <!-- Slide 1: Question -->
+    <div class="slide active" id="slide1">
+        <img src="https://media.giphy.com" class="gif-img">
+        <h1 id="mainQ" style="font-family: 'Dancing Script'; font-size: 2.8rem;">Will you be my Valentine, Anjani? ❤️</h1>
+        <div style="height: 200px; width: 100%; position: relative; display: flex; justify-content: center; align-items: center;">
+            <button id="yesBtn" onclick="growYes()">Yes</button>
+            <button id="noBtn" onmouseover="moveNo()">No</button>
+        </div>
+    </div>
+
+    <!-- Slide 2: Memory Game -->
+    <div class="slide" id="slide2">
+        <h2 style="color: var(--primary);">Game 1: Match The Love! ❤️</h2>
+        <div class="game-grid" id="grid"></div>
+    </div>
+
+    <!-- Slide 3: Shayari Section (New Lines Included) -->
+    <div class="slide" id="slideShayari">
+        <div class="letter">
+            <p id="shayariText"></p>
+        </div>
+        <button onclick="nextShayari()">Next Shayari 💌</button>
+    </div>
+
+    <!-- Slide 4: Kiss Game -->
+    <div class="slide" id="slideKiss" style="position: relative;">
+        <h2 style="color: var(--primary);">Game 2: Catch My Kiss! 💋</h2>
+        <p>Give me 5 kisses to proceed!</p>
+        <div id="kissTarget" onclick="catchKiss()">💋</div>
+        <p id="kissScore" style="margin-top: 300px; font-weight: bold; font-size: 1.5rem;">Kisses: 0/5</p>
+    </div>
+
+    <!-- Slide 5: Heart Catcher Game -->
+    <div class="slide" id="slideGame2">
+        <h2 style="color: var(--primary);">Game 3: Catch My Hearts! ❤️</h2>
+        <canvas id="gameCanvas" width="300" height="400"></canvas>
+        <p id="score" style="font-size: 1.2rem; font-weight: bold;">Score: 0/10</p>
+    </div>
+
+    <!-- Slide 6: Q&A (Bigger Font) -->
+    <div class="slide" id="slideQA">
+        <h2 id="inputQ">Loading Question...</h2>
+        <input type="text" id="ansInput" placeholder="Apne dil ki baat likho...">
+        <br><br>
+        <button onclick="handleQA()">Submit & Next 💖</button>
+    </div>
+
+    <!-- Slide 7: Final -->
+    <div class="slide" id="finalSlide">
+        <img src="https://media.giphy.com" class="gif-img">
+        <h1 style="font-family: 'Dancing Script'; font-size: 3.5rem;">I Love You, Anjani! ❤️</h1>
+        <p id="finalSummary" style="font-style: italic; font-size: 1.5rem; color: #555;"></p>
+    </div>
+
+    <script>
+        // --- Core Slide Logic ---
+        let yesSize = 18;
+        const prompts = ["Are you sure?", "Soch lo ek aur baar!", "Anjani pleaseee!", "Maan jao na baby!", "Last Chance!", "Heehee ab click kardo!"];
+        let pIdx = 0;
+
+        function growYes() {
+            if (pIdx < prompts.length) {
+                document.getElementById('mainQ').innerText = prompts[pIdx];
+                yesSize += 35;
+                document.getElementById('yesBtn').style.fontSize = yesSize + 'px';
+                pIdx++;
+            } else {
+                showSlide('slide2');
+                initGame();
+            }
+        }
+
+        function moveNo() {
+            const b = document.getElementById('noBtn');
+            b.style.left = Math.random() * 80 + 'vw';
+            b.style.top = Math.random() * 60 + 'vh';
+        }
+
+        function showSlide(id) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'slideGame2') startHeartGame();
+            if(id === 'slideKiss') moveKiss();
+        }
+
+        // --- Game 1: Memory ---
+        const emojis = ['🌹','🌹','💍','💍','🧸','🧸','💖','💖','🍫','🍫','✨','✨'];
+        let flipped = [];
+        function initGame() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            emojis.sort(() => Math.random() - 0.5).forEach(e => {
+                const card = document.createElement('div');
+                card.className = 'card'; card.innerText = e;
+                card.onclick = () => {
+                    if(flipped.length < 2 && !card.classList.contains('flipped')) {
+                        card.classList.add('flipped');
+                        flipped.push(card);
+                        if(flipped.length === 2) {
+                            if(flipped[0].innerText === flipped[1].innerText) flipped = [];
+                            else setTimeout(() => { flipped.forEach(c => c.classList.remove('flipped')); flipped = []; }, 500);
+                        }
+                    }
+                    if(document.querySelectorAll('.flipped').length === emojis.length) setTimeout(() => showSlide('slideShayari'), 1000);
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        // --- Shayari Section (Your Custom Text) ---
+        const shayaris = [
+            `Teri Aankhen Jaise Mausam Hai 
+            Kudrat Sa Tera chehra Hai
+            lakh dilon Se hokar ke 
+            yeh Dil tujhpe hi thehra Hai
+            tab Tum mujhko dekh Kar 
+            ek bar dheere Se muskura deti Ho
+            Teri nazrain Meri nazraon Ko
+            Hole se samjha dete Hain 
+            samajh na pata Hai yeh Dil 
+            yah to andha aur bahra hai 
+            Tum Kudrat ka Jaise koi nazara Ho`,
+
+            `kitne kam padhte Hain 
+            duniya Ko tujhse 
+            ek Main hoon jise 
+            bekar achcha lagta hai 
+            kitne Aashiq badalte hai 
+            log har roj 
+            ek Main hoon jise tu 
+            lagatar achcha lagta hai 
+            vaise to tu sari ki sari 
+            Nayab Hai Lekin 
+            ek Teri aankhon ka war 
+            besumar achcha lagta hai`,
+
+            `tujhe kaise bataun main ki 
+            tujhse Kitna pyar Karta Hun 
+            Tera hun haa Magar tujhse hi 
+            kahane Se darta hun 
+            Meri Jaa ek hoti hai 
+            Jism mein Jaan Mana yah 
+            Teri ek ek Ada per 
+            main hajaron bar Marta hoon 
+            Liya Hai loan maine 
+            us gali mein ghar banane ko 
+            uski ek jhalak ki 
+            har mahine mein kist bharta hun 
+            vahi ek Khwab mujhko roj 
+            ab raaton mein aata Hai 
+            vah baithi Hai Bagal mein aur 
+            Main Sindoor bharta hun`
+        ];
+        
+        let sIdx = 0;
+        function nextShayari() {
+            if(sIdx < shayaris.length) {
+                document.getElementById('shayariText').innerText = shayaris[sIdx++];
+            } else { showSlide('slideKiss'); }
+        }
+        nextShayari();
+
+        // --- Game 2: Kiss Target ---
+        let kissCount = 0;
+        function moveKiss() {
+            const k = document.getElementById('kissTarget');
+            k.style.left = Math.random() * 80 + 'vw';
+            k.style.top = (Math.random() * 50 + 15) + 'vh';
+        }
+        function catchKiss() {
+            kissCount++;
+            document.getElementById('kissScore').innerText = `Kisses: ${kissCount}/5`;
+            if(kissCount >= 5) showSlide('slideGame2');
+            else moveKiss();
+        }
+
+        // --- Game 3: Catcher ---
+        function startHeartGame() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            let score = 0;
+            let basket = { x: 130, y: 370, w: 50, h: 20 };
+            let hearts = [];
+            let gameActive = true;
+
+            function spawn() { if(gameActive) hearts.push({ x: Math.random() * 280, y: 0 }); }
+            setInterval(spawn, 800);
+
+            function update() {
+                if(!gameActive) return;
+                ctx.clearRect(0,0,300,400);
+                ctx.fillStyle = "#ff4d6d";
+                ctx.fillRect(basket.x, basket.y, basket.w, basket.h);
+                hearts.forEach((h, i) => {
+                    h.y += 4;
+                    ctx.font = "20px Arial";
+                    ctx.fillText("❤️", h.x, h.y);
+                    if(h.y > 360 && h.x > basket.x && h.x < basket.x + basket.w) {
+                        hearts.splice(i,1); score++;
+                        document.getElementById('score').innerText = `Score: ${score}/10`;
+                        if(score >= 10) { gameActive = false; showSlide('slideQA'); }
+                    }
+                });
+                requestAnimationFrame(update);
+            }
+            canvas.addEventListener('mousemove', (e) => { basket.x = e.offsetX - 25; });
+            canvas.addEventListener('touchmove', (e) => { 
+                let rect = canvas.getBoundingClientRect();
+                basket.x = e.touches[0].clientX - rect.left - 25; 
+            });
+            update();
+        }
+
+        // --- Q&A Logic ---
+        const questions = [
+            "Humari sabse pyari memory kaunsi hai? ✨", 
+            "Tumhe mujhpe sabse zyada gussa kab aata hai? 😂", 
+            "Humari agli date kahan honi chahiye? 📍"
+        ];
+        let qIdx = 0; let answers = [];
+        function handleQA() {
+            const val = document.getElementById('ansInput').value;
+            if(!val) return alert("Please write something for me! 🥺");
+            answers.push(val);
+            document.getElementById('ansInput').value = "";
+            qIdx++;
+            if(qIdx < questions.length) {
+                document.getElementById('inputQ').innerText = questions[qIdx];
+            } else {
+                showSlide('finalSlide');
+                document.getElementById('finalSummary').innerText = `I'll never forget ${answers[0]} either. See you at ${answers[2]}! ❤️`;
+            }
+        }
+        document.getElementById('inputQ').innerText = questions[0];
+
+        // Background Floating Hearts
+        setInterval(() => {
+            const h = document.createElement('div');
+            h.className = 'heart'; h.innerHTML = '❤️';
+            h.style.left = Math.random() * 100 + 'vw';
+            document.body.appendChild(h);
+            setTimeout(() => h.remove(), 6000);
+        }, 300);
+    </script>
+</body>
+</html>
